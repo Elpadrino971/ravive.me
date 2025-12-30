@@ -1,0 +1,45 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#9333ea;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded rectangle background -->
+  <rect width="512" height="512" rx="100" fill="url(#grad)"/>
+
+  <!-- Sparkles icon -->
+  <g transform="translate(256, 256)">
+    <!-- Center sparkle -->
+    <circle cx="0" cy="0" r="40" fill="white"/>
+
+    <!-- Top ray -->
+    <path d="M 0,-80 L 15,-40 L 0,-20 L -15,-40 Z" fill="white"/>
+
+    <!-- Right ray -->
+    <path d="M 80,0 L 40,15 L 20,0 L 40,-15 Z" fill="white"/>
+
+    <!-- Bottom ray -->
+    <path d="M 0,80 L 15,40 L 0,20 L -15,40 Z" fill="white"/>
+
+    <!-- Left ray -->
+    <path d="M -80,0 L -40,15 L -20,0 L -40,-15 Z" fill="white"/>
+
+    <!-- Top-right small sparkle -->
+    <circle cx="60" cy="-60" r="15" fill="white"/>
+    <path d="M 60,-90 L 65,-70 L 60,-60 L 55,-70 Z" fill="white"/>
+    <path d="M 90,-60 L 70,-55 L 60,-60 L 70,-65 Z" fill="white"/>
+
+    <!-- Bottom-left small sparkle -->
+    <circle cx="-50" cy="50" r="12" fill="white"/>
+    <path d="M -50,30 L -45,45 L -50,50 L -55,45 Z" fill="white"/>
+    <path d="M -30,50 L -45,55 L -50,50 L -45,45 Z" fill="white"/>
+  </g>
+
+  <!-- Text -->
+  <text x="256" y="440" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="white" text-anchor="middle">
+    Ravive
+  </text>
+</svg>

@@ -10,6 +10,7 @@ export interface ProcessingOptions {
   contrast?: number;
   sharpness?: number;
   denoise?: boolean;
+  addWatermark?: boolean;
 }
 
 export class ImageProcessor {
@@ -66,6 +67,11 @@ export class ImageProcessor {
 
     // Put processed image back
     this.ctx.putImageData(imageData, 0, 0);
+
+    // Add watermark if requested
+    if (options.addWatermark) {
+      this.addWatermark();
+    }
 
     // Convert to blob
     return new Promise((resolve, reject) => {
@@ -231,6 +237,40 @@ export class ImageProcessor {
       data[i + 1] += (gray - avgG) * 0.5;
       data[i + 2] += (gray - avgB) * 0.5;
     }
+  }
+
+  /**
+   * Add watermark to the image
+   */
+  private addWatermark() {
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+
+    // Semi-transparent overlay at the bottom
+    const overlayHeight = Math.max(50, height * 0.08);
+    const gradient = this.ctx.createLinearGradient(0, height - overlayHeight, 0, height);
+    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+    this.ctx.fillStyle = gradient;
+    this.ctx.fillRect(0, height - overlayHeight, width, overlayHeight);
+
+    // Watermark text
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    const fontSize = Math.max(16, height * 0.03);
+    this.ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText('✨ Restauré avec Ravive.me', width / 2, height - overlayHeight / 2);
+
+    // Diagonal watermark in the center (subtle)
+    this.ctx.save();
+    this.ctx.translate(width / 2, height / 2);
+    this.ctx.rotate(-Math.PI / 6); // -30 degrees
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    const centerFontSize = Math.max(24, height * 0.06);
+    this.ctx.font = `bold ${centerFontSize}px Arial, sans-serif`;
+    this.ctx.fillText('RAVIVE.ME', 0, 0);
+    this.ctx.restore();
   }
 
   /**

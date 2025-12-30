@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Download, ArrowLeft, Settings, Loader2 } from 'lucide-react';
+import { Sparkles, Download, ArrowLeft, Settings, Loader2, Lock, Crown } from 'lucide-react';
 import Link from 'next/link';
 import { DocumentUpload } from '@/components/DocumentUpload';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
 import { ImageProcessor, RestorationType } from '@/lib/image-processor';
+import { LicenseManager } from '@/lib/license-manager';
 
 export default function RestorePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -14,8 +15,25 @@ export default function RestorePage() {
   const [restoredImage, setRestoredImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [restorationType, setRestorationType] = useState<RestorationType>('auto');
+  const [licenseManager, setLicenseManager] = useState<LicenseManager | null>(null);
+  const [remainingDocs, setRemainingDocs] = useState<number>(0);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  useEffect(() => {
+    const manager = LicenseManager.getInstance();
+    setLicenseManager(manager);
+    setRemainingDocs(manager.getRemainingDocuments());
+  }, []);
 
   const handleFileSelect = async (file: File) => {
+    if (!licenseManager) return;
+
+    // Check if user can process
+    if (!licenseManager.canProcess()) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
     setSelectedFile(file);
 
     // Create preview of original
@@ -30,16 +48,23 @@ export default function RestorePage() {
   };
 
   const processImage = async (file: File, type: RestorationType) => {
+    if (!licenseManager) return;
+
     setIsProcessing(true);
     setRestorationType(type);
 
     try {
       const processor = new ImageProcessor();
-      const restoredBlob = await processor.restore(file, { type });
+      const addWatermark = licenseManager.shouldAddWatermark();
+      const restoredBlob = await processor.restore(file, { type, addWatermark });
 
       // Create preview of restored image
       const restoredUrl = URL.createObjectURL(restoredBlob);
       setRestoredImage(restoredUrl);
+
+      // Increment counter
+      licenseManager.incrementProcessed();
+      setRemainingDocs(licenseManager.getRemainingDocuments());
 
       processor.destroy();
     } catch (error) {
@@ -80,7 +105,19 @@ export default function RestorePage() {
               <Sparkles className="w-6 h-6 text-blue-600" />
               <span className="text-xl font-bold text-gray-900">Ravive.me</span>
             </div>
-            <div className="w-24" />
+            <div className="flex items-center gap-2">
+              {licenseManager?.getLicense().tier === 'free' && (
+                <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                  {remainingDocs} doc restant{remainingDocs !== 1 ? 's' : ''}
+                </div>
+              )}
+              {licenseManager?.getLicense().tier === 'lifetime' && (
+                <div className="flex items-center gap-1 text-sm text-yellow-700 bg-yellow-50 px-3 py-1 rounded-full">
+                  <Crown className="w-4 h-4" />
+                  Lifetime
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </nav>
@@ -235,7 +272,83 @@ export default function RestorePage() {
             Une fois téléchargés, ils sont automatiquement supprimés de votre navigateur.
           </p>
         </motion.div>
+
+        {licenseManager?.shouldAddWatermark() && restoredImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="mt-6 bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-6"
+          >
+            <h3 className="font-semibold text-yellow-900 mb-2">✨ Version gratuite</h3>
+            <p className="text-yellow-800">
+              Votre document contient un watermark léger. <Link href="/#pricing" className="underline font-semibold">Passez à la version Basic ou Lifetime</Link> pour des documents sans watermark.
+            </p>
+          </motion.div>
+        )}
       </div>
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl p-8 max-w-md w-full"
+          >
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-8 h-8 text-blue-600" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Limite atteinte</h2>
+              <p className="text-gray-600">
+                Vous avez utilisé votre document gratuit. Passez à un plan payant pour continuer.
+              </p>
+            </div>
+
+            <div className="space-y-3 mb-6">
+              <div className="border-2 border-gray-200 rounded-xl p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="font-semibold text-gray-900">Basic</h3>
+                  <span className="text-2xl font-bold text-gray-900">9,99€</span>
+                </div>
+                <p className="text-sm text-gray-600 mb-3">10 documents sans watermark</p>
+                <Link href="/#pricing">
+                  <button className="w-full bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition-colors">
+                    Choisir Basic
+                  </button>
+                </Link>
+              </div>
+
+              <div className="border-2 border-yellow-400 bg-yellow-50 rounded-xl p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <div className="flex items-center gap-2">
+                    <Crown className="w-5 h-5 text-yellow-600" />
+                    <h3 className="font-semibold text-gray-900">Lifetime</h3>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-sm text-gray-500 line-through">199€</span>
+                    <span className="text-2xl font-bold text-gray-900 ml-2">99€</span>
+                  </div>
+                </div>
+                <p className="text-sm text-gray-600 mb-3">Documents illimités à vie</p>
+                <Link href="/#pricing">
+                  <button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-2 rounded-lg hover:opacity-90 transition-opacity">
+                    Choisir Lifetime
+                  </button>
+                </Link>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowUpgradeModal(false)}
+              className="w-full text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              Annuler
+            </button>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

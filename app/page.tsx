@@ -255,9 +255,9 @@ export default function Home() {
             <div>
               <h4 className="font-semibold text-gray-900 mb-4">Légal</h4>
               <ul className="space-y-2 text-sm text-gray-600">
-                <li><Link href="#">Confidentialité</Link></li>
-                <li><Link href="#">CGU</Link></li>
-                <li><Link href="#">Mentions légales</Link></li>
+                <li><Link href="/privacy">Confidentialité</Link></li>
+                <li><Link href="/terms">CGU</Link></li>
+                <li><Link href="/legal">Mentions légales</Link></li>
               </ul>
             </div>
             <div>
@@ -356,15 +356,17 @@ function PricingCard({
           </li>
         ))}
       </ul>
-      <button
-        className={`w-full py-3 rounded-full font-semibold transition-colors ${
-          highlighted
-            ? 'bg-white text-blue-600 hover:bg-gray-100'
-            : 'bg-blue-600 text-white hover:bg-blue-700'
-        }`}
-      >
-        {cta}
-      </button>
+      <Link href={name === 'Essai' ? '/restore' : '/checkout'}>
+        <button
+          className={`w-full py-3 rounded-full font-semibold transition-colors ${
+            highlighted
+              ? 'bg-white text-blue-600 hover:bg-gray-100'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
+        >
+          {cta}
+        </button>
+      </Link>
     </div>
   );
 }

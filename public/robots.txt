@@ -1,0 +1,7 @@
+# robots.txt for Ravive.me
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://ravive.me/sitemap.xml
